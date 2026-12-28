@@ -5,7 +5,17 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
-      - run: unzip -o bunny-visuals.zip
+      - name: Find the project
+        run: |
+          echo "Files in your repository:"
+          find . -type f -not -path './.git/*'
+          find . -name '*.zip' -not -path './.git/*' -exec unzip -o {} \;
+          FILE=$(find . -name settings.gradle -not -path './.git/*' | head -n 1)
+          if [ -z "$FILE" ]; then
+            echo "::error::The project is missing. Upload bunny-visuals.zip."
+            exit 1
+          fi
+          echo "PROJECT=$(dirname "$FILE")" >> "$GITHUB_ENV"
       - uses: actions/setup-java@v4
         with:
           distribution: temurin
@@ -13,8 +23,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.9.4'
-      - run: gradle -p bunny-visuals build
+      - run: gradle -p "$PROJECT" build
       - uses: actions/upload-artifact@v4
         with:
           name: bunny-visuals-jar
-          path: bunny-visuals/build/libs/*.jar
+          path: ${{ env.PROJECT }}/build/libs/*.jar
